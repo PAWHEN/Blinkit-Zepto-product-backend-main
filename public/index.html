@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>blinkit and Bigbasket </title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: auto; padding: 20px; }
+    input, button { padding: 8px; margin: 5px 0; width: 100%; }
+    .product-list { display: flex; flex-wrap: wrap; gap: 10px; }
+    .product { border: 1px solid #ccc; padding: 10px; width: 180px; }
+    .product img { max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+
+  <h1>Blinkit & BigBasket </h1>
+
+  <input type="text" id="location" placeholder="Enter location (for Blinkit)" />
+  <input type="text" id="product" placeholder="Enter product name" />
+  <button id="searchBtn">Search</button>
+
+  <h2>Results:</h2>
+  <div id="results"></div>
+
+  <script>
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsDiv = document.getElementById('results');
+
+    searchBtn.addEventListener('click', async () => {
+      const product = document.getElementById('product').value.trim();
+      const location = document.getElementById('location').value.trim();
+
+      if (!product) {
+        alert('Please enter a product name');
+        return;
+      }
+
+      resultsDiv.innerHTML = 'Loading...';
+
+      try {
+        const response = await fetch('/search-all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product, location })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          resultsDiv.innerHTML = 'Error: ' + (errorData.error || 'Server error');
+          return;
+        }
+
+        const data = await response.json();
+
+        displayResults(data);
+      } catch (error) {
+        resultsDiv.innerHTML = 'Error: ' + error.message;
+      }
+    });
+
+    function displayResults(data) {
+      resultsDiv.innerHTML = '';
+
+      // Blinkit products
+      if (data.blinkit && data.blinkit.length) {
+        const blinkitSection = document.createElement('div');
+        blinkitSection.innerHTML = '<h3>Blinkit</h3>';
+        blinkitSection.appendChild(createProductList(data.blinkit));
+        resultsDiv.appendChild(blinkitSection);
+      }
+
+      // BigBasket products
+      if (data.bigbasket && data.bigbasket.length) {
+        const bigbasketSection = document.createElement('div');
+        bigbasketSection.innerHTML = '<h3>BigBasket</h3>';
+        bigbasketSection.appendChild(createProductList(data.bigbasket));
+        resultsDiv.appendChild(bigbasketSection);
+      }
+    }
+
+    function createProductList(products) {
+      const container = document.createElement('div');
+      container.className = 'product-list';
+
+      products.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'product';
+        div.innerHTML = `
+          <img src="${p.image || ''}" alt="${p.name}" />
+          <strong>${p.name}</strong><br/>
+          <em>${p.weight}</em><br/>
+          <span>${p.price}</span>
+        `;
+        container.appendChild(div);
+      });
+
+      return container;
+    }
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blinkit & BigBasket Scraper</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 1000px; margin: auto; padding: 20px; }
+    input, button { padding: 8px; margin: 5px 0; width: 100%; }
+    #results { display: flex; gap: 20px; }
+    .platform-section { flex: 1; border: 1px solid #ccc; padding: 10px; }
+    .platform-section h3 { text-align: center; }
+    .product-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .product { border: 1px solid #ccc; padding: 10px; width: 160px; box-sizing: border-box; }
+    .product img { max-width: 100%; height: auto; display: block; margin: auto; }
+    .product strong { display: block; margin-top: 5px; }
+    .product em, .product span { display: block; margin-top: 3px; }
+    .rating { color: #ffa500; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <h1>Blinkit & BigBasket product Comparison</h1>
+
+  <input type="text" id="location" placeholder="Enter location (for Blinkit)" />
+  <input type="text" id="product" placeholder="Enter product name" />
+  <button id="searchBtn">Search</button>
+
+  <h2>Results:</h2>
+  <div id="results">
+    <div id="blinkitResults" class="platform-section">
+      <h3>Blinkit</h3>
+      <div class="product-list"></div>
+    </div>
+    <div id="bigbasketResults" class="platform-section">
+      <h3>BigBasket</h3>
+      <div class="product-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const searchBtn = document.getElementById('searchBtn');
+    const blinkitContainer = document.querySelector('#blinkitResults .product-list');
+    const bigbasketContainer = document.querySelector('#bigbasketResults .product-list');
+    
+    searchBtn.addEventListener('click', async () => {
+      const product = document.getElementById('product').value.trim();
+      const location = document.getElementById('location').value.trim();
+
+      if (!product) {
+        alert('Please enter a product name');
+        return;
+      }
+
+      blinkitContainer.innerHTML = 'Loading...';
+      bigbasketContainer.innerHTML = 'Loading...';
+
+      try {
+        const response = await fetch('/search-all', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product, location })
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          blinkitContainer.innerHTML = 'Error: ' + (errorData.error || 'Server error');
+          bigbasketContainer.innerHTML = 'Error: ' + (errorData.error || 'Server error');
+          return;
+        }
+
+        const data = await response.json();
+
+        displayResults(data);
+      } catch (error) {
+        blinkitContainer.innerHTML = 'Error: ' + error.message;
+        bigbasketContainer.innerHTML = 'Error: ' + error.message;
+      }
+    });
+
+    function displayResults(data) {
+      blinkitContainer.innerHTML = '';
+      bigbasketContainer.innerHTML = '';
+
+      if (data.blinkit && data.blinkit.length) {
+        blinkitContainer.appendChild(createProductList(data.blinkit));
+      } else {
+        blinkitContainer.innerHTML = 'No products found.';
+      }
+
+      if (data.bigbasket && data.bigbasket.length) {
+        bigbasketContainer.appendChild(createProductList(data.bigbasket));
+      } else {
+        bigbasketContainer.innerHTML = 'No products found.';
+      }
+    }
+
+    function createProductList(products) {
+      const container = document.createElement('div');
+      container.className = 'product-list';
+
+      products.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'product';
+
+        // Show rating if present, else show '-'
+        const ratingDisplay = (p.rating && p.rating.trim() !== '') ? p.rating : '-';
+
+        div.innerHTML = `
+          <img src="${p.image || ''}" alt="${p.name}" />
+          <strong>${p.name}</strong>
+          <em>${p.weight || ''}</em>
+          <span>${p.price || ''}</span>
+          <span class="rating">⭐ ${ratingDisplay}</span>
+        `;
+        container.appendChild(div);
+      });
+
+      return container;
+    }
+  </script>
+
+</body>
+</html> -->
